@@ -1,34 +1,56 @@
-# MCP Weather + Clothing Agent (VS Code Copilot)
+# MCP Weather & Clothing Agent
 
-## Overview
+A simple **multi-step AI agent** built using the **Model Context Protocol (MCP)** that demonstrates how large language models can orchestrate external tools.
 
-This project demonstrates a simple **multi-step AI agent** built using:
+This project shows how an LLM can:
 
-* Model Context Protocol (MCP)
-* Python (FastMCP)
-* GitHub Copilot Chat in VS Code
-* WeatherAPI.com
+1. Retrieve live weather information for a city
+2. Use that information to generate clothing recommendations
 
-The agent performs **tool chaining**:
-
-1. Fetches live weather data for a city
-2. Uses that data to generate clothing recommendations
-
-This is a minimal proof-of-concept to understand:
-
-* MCP server setup
-* Tool registration
-* Structured tool outputs (Pydantic models)
-* Multi-tool orchestration
-* Copilot ↔ MCP communication over stdio
+The goal of this project is to understand how **MCP servers expose tools that Copilot can discover and invoke automatically**.
 
 ---
 
-# What This Agent Does
+# Architecture
 
-### Tool 1 — `get_current_weather`
+The system consists of three main components:
 
-Calls WeatherAPI.com and returns structured weather data:
+* **GitHub Copilot Chat (LLM orchestration layer)**
+* **MCP Server (Python FastMCP)**
+* **External API (WeatherAPI)**
+
+Execution flow:
+
+```
+User Prompt
+     ↓
+Copilot Chat
+     ↓
+Tool Selection
+     ↓
+MCP Server
+     ↓
+Weather API
+     ↓
+Structured Response
+     ↓
+Second Tool Execution
+     ↓
+Final Response
+```
+
+The LLM does not execute any external logic itself.
+Instead, it **decides which tool to call**, while the MCP server performs the actual work.
+
+---
+
+# Tools Implemented
+
+## 1. `get_current_weather`
+
+Fetches current weather information from **WeatherAPI.com**.
+
+Example output:
 
 ```json
 {
@@ -41,9 +63,11 @@ Calls WeatherAPI.com and returns structured weather data:
 
 ---
 
-### Tool 2 — `suggest_clothing`
+## 2. `suggest_clothing`
 
-Takes structured weather input:
+Consumes the structured weather data and returns a clothing recommendation.
+
+Example input:
 
 ```json
 {
@@ -52,7 +76,7 @@ Takes structured weather input:
 }
 ```
 
-Returns a clothing recommendation:
+Example output:
 
 ```
 Wear light cotton clothes.
@@ -60,41 +84,32 @@ Wear light cotton clothes.
 
 ---
 
-# How It Works (Execution Flow)
+# Example Interaction
 
-When you ask in Copilot Chat:
+User prompt in Copilot Chat:
 
-> What should I wear in Bangalore today?
+```
+What should I wear in Bangalore today?
+```
 
-### Step 1 — LLM Decision
+Execution steps:
 
-Copilot detects weather intent and calls:
+1. Copilot determines weather data is required.
+2. Calls the MCP tool:
 
 ```
 get_current_weather(city="Bangalore")
 ```
 
-### Step 2 — External API Call
-
-Your Python MCP server:
-
-* Calls WeatherAPI
-* Parses response
-* Returns structured output
-
-### Step 3 — Tool Chaining
-
-Copilot then calls:
+3. MCP server fetches weather from WeatherAPI.
+4. Copilot receives structured weather output.
+5. Copilot calls the second tool:
 
 ```
 suggest_clothing(temp_c=30.1, condition="Partly cloudy")
 ```
 
-### Step 4 — Final Answer
-
-Copilot formats and returns the final response.
-
-All orchestration is done automatically by the LLM.
+6. The final response is generated and returned to the user.
 
 ---
 
@@ -103,9 +118,9 @@ All orchestration is done automatically by the LLM.
 ```
 mcp-weather-server/
 │
-├── server.py
-├── .env
-├── venv/
+├── server.py        # MCP server with tool definitions
+├── .env             # Weather API key
+├── venv/            # Python virtual environment
 └── README.md
 ```
 
@@ -113,46 +128,27 @@ mcp-weather-server/
 
 # Requirements
 
-* Python 3.10+
-* VS Code (latest version)
-* GitHub Copilot Chat (with MCP support)
-* WeatherAPI.com API key
+* Python **3.10+**
+* **VS Code** (latest version)
+* **GitHub Copilot Chat** with MCP support
+* A **WeatherAPI.com API key**
 
 ---
 
 # Setup Instructions
 
-## 1. Clone or Create Project Folder
+## 1. Create Virtual Environment
 
-```
-mkdir mcp-weather-server
+```bash
 cd mcp-weather-server
-```
-
----
-
-## 2. Create Virtual Environment
-
-Windows:
-
-```
 python -m venv venv
-venv\Scripts\activate
 ```
 
 ---
 
-## 3. Install Dependencies
+## 2. Add Environment Variables
 
-```
-pip install mcp requests python-dotenv pydantic
-```
-
----
-
-## 4. Add Environment Variables
-
-Create `.env`:
+Create a `.env` file:
 
 ```
 WEATHER_API_KEY=your_api_key_here
@@ -160,9 +156,11 @@ WEATHER_API_KEY=your_api_key_here
 
 ---
 
-## 5. MCP Configuration
+## 3. Configure MCP Server in VS Code
 
-In your `mcp.json` (or VS Code MCP config):
+Create or update your MCP configuration file.
+
+Example:
 
 ```json
 {
@@ -178,84 +176,92 @@ In your `mcp.json` (or VS Code MCP config):
 }
 ```
 
-Important:
+Important notes:
 
-* Use absolute paths
-* Use venv python executable
-* Do NOT use plain `"python"`
-
----
-
-## 6. Restart VS Code
-
-After configuration:
-
-* Close VS Code fully
-* Reopen
-* Open Copilot Chat
+* Use **absolute paths**
+* Point to the **Python executable inside the virtual environment**
+* Do **not** use `"python"` as the command
 
 ---
 
-# How To Test
+## 4. Restart VS Code
 
-Try:
+After configuring MCP:
 
-```
-What is the weather in Bangalore?
-```
+1. Close VS Code completely
+2. Reopen the project
+3. Open **Copilot Chat**
 
-Then:
+---
+
+# Testing the Agent
+
+Try asking Copilot:
 
 ```
 What should I wear in Bangalore today?
 ```
 
-You should see:
+You should see Copilot:
 
-* Multiple tool calls in Output panel
-* Sequential `CallToolRequest` logs
-* No manual API calls from your side
+1. Call the weather tool
+2. Call the clothing recommendation tool
+3. Return a final answer
 
----
-
-# Debugging
-
-If you see:
+Example response:
 
 ```
-ModuleNotFoundError
+In Bangalore today, the weather is 27.1°C and clear.
+
+Given the warm conditions, a light shirt and comfortable pants would be a great choice.
 ```
 
-Ensure dependencies are installed inside the venv used in MCP config.
+---
 
-If MCP does not start:
+# Alternate Setup (Antigravity MCP Manager)
 
-* Check Output → GitHub Copilot Chat
-* Confirm correct Python path
-* Ensure Copilot Chat supports MCP
+If using the **Antigravity MCP server manager extension**:
+
+1. Press:
+
+```
+Ctrl + Shift + P
+```
+
+2. Run:
+
+```
+Antigravity: Manage MCP Servers
+```
+
+3. Select **View Raw Config**
+
+4. Add the following to `mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "weather": {
+      "command": "C:\\FULL\\PATH\\TO\\venv\\Scripts\\python.exe",
+      "args": [
+        "C:\\FULL\\PATH\\TO\\server.py"
+      ]
+    }
+  }
+}
+```
 
 ---
 
-# What This Demonstrates
+# Key Concept
 
-* MCP server lifecycle
-* STDIO transport
-* Tool registration via decorators
-* Pydantic output validation
-* Structured tool chaining
-* LLM-based orchestration
-* Safe tool execution model
+This project highlights an important architectural principle of modern AI agents:
 
----
+> The LLM does not execute your application logic.
+> It decides **which tool should run**.
 
-# Key Learning
+The **MCP server** performs the actual computation and external API calls.
 
-This project shows that:
-
-> The LLM does not execute your code.
-> It decides *which tool to call*.
-> Your MCP server executes the logic.
-
-This separation is the foundation of production AI agent systems.
+This separation allows AI systems to safely interact with external systems.
 
 ---
