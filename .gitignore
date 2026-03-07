@@ -28,3 +28,11 @@ pip-egg-info/
 # OS
 .DS_Store
 Thumbs.db
+
+# =========================
+# Chroma DB / Vector Store
+# =========================
+db/
+chroma/
+*.sqlite3
+*.db

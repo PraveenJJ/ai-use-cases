@@ -1,0 +1,46 @@
+Cloud Architecture Guide
+
+Cloud Run Overview
+Cloud Run is a fully managed serverless compute platform that allows you to run containerized code without managing infrastructure. It automatically scales based on demand and you only pay for the resources you use while your code is running.
+
+Cloud Run Services
+A Cloud Run service is a stateless HTTP service that can be invoked either publicly or privately. Services automatically scale from zero to many instances based on incoming requests. Each service runs in its own isolated container environment.
+
+Triggering Cloud Run with Events
+Cloud Run services can be invoked through several mechanisms:
+
+1. HTTP Requests: Direct invocation via HTTP endpoints
+2. Pub/Sub: Messages published to a topic trigger subscribers
+3. Eventarc: Cloud events from various sources trigger services
+4. Cloud Tasks: Scheduled or queued tasks invoke the service
+5. APIs: Custom applications call the service endpoint
+
+File Upload with Eventarc
+When files are uploaded to Cloud Storage buckets, Eventarc can automatically trigger a Cloud Run service. This event-driven architecture allows real-time processing of uploaded files without polling.
+
+The flow is: File Upload → Cloud Storage Event → Eventarc → Cloud Run Service
+
+Event-Driven Processing
+The event-driven model means your Cloud Run service wakes up exactly when needed. For example, when a user uploads a document, the finalize event is automatically captured and your backend processes it immediately.
+
+Advantages of Event-Driven Cloud Run:
+- No polling overhead
+- Automatic scaling
+- Pay-per-use pricing
+- Real-time responsiveness
+- Decoupled architecture
+
+Deploying to Cloud Run
+To deploy code to Cloud Run, you containerize your application and push the container image to Artifact Registry. Cloud Run then manages running the container and handling traffic.
+
+Environment Variables and Configuration
+Cloud Run services can access environment variables, mounted volumes, and configuration passed during deployment. Secrets can be injected securely from Secret Manager, and environment-specific settings can be applied to different services.
+
+Memory and CPU Configuration
+Each Cloud Run service requires specifying memory allocation. CPU is automatically allocated proportional to memory. Services with higher memory get faster CPU speeds and are better suited for compute-intensive tasks.
+
+Concurrency and Parallel Processing
+Cloud Run allows configuring the number of concurrent requests a single instance can handle. This affects how efficiently your service uses resources and how many instances are spawned under load.
+
+Cold Starts
+Cloud Run instances that have not received requests may be scaled down to zero. When a new request arrives, a new instance must start, which creates a "cold start" delay. Keeping minimum instances warm can reduce cold start latency.
