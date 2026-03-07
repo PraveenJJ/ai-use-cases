@@ -1,0 +1,30 @@
+# Environment files - ignore at any level
+.env
+.env.*
+*.env
+.venv
+
+# Python dependencies - ignore at any level
+venv/
+env/
+ENV/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+*.egg
+MANIFEST
+pip-egg-info/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
