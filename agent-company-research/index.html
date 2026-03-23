@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI-powered company research tool using Google Gemini to gather detailed business intelligence" />
+  <title>Company Research Agent — AI-Powered Business Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Left Panel: Input -->
+    <aside class="input-panel" id="input-panel">
+      <div class="panel-inner">
+        <header class="app-header">
+          <div class="logo">
+            <div class="logo-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
+            <div>
+              <h1>Company Research</h1>
+              <p class="subtitle">AI-Powered Business Intelligence</p>
+            </div>
+          </div>
+        </header>
+
+        <form id="research-form" class="research-form">
+          <div class="form-group">
+            <label for="company-name">Company Name <span class="required">*</span></label>
+            <input
+              type="text"
+              id="company-name"
+              name="companyName"
+              placeholder="e.g., Google, Tesla, Microsoft..."
+              required
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="company-description">Description <span class="optional">(optional)</span></label>
+            <textarea
+              id="company-description"
+              name="description"
+              placeholder="Add any context to help refine the research, e.g., 'Focus on their cloud division' or 'An AI startup founded in 2022...'"
+              rows="4"
+            ></textarea>
+          </div>
+
+          <button type="submit" id="submit-btn" class="submit-btn">
+            <span class="btn-content">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <span>Research Company</span>
+            </span>
+            <span class="btn-loading">
+              <div class="spinner"></div>
+              <span>Researching...</span>
+            </span>
+          </button>
+        </form>
+
+        <div class="history-section" id="history-section" style="display: none;">
+          <h3>Recent Searches</h3>
+          <ul id="history-list" class="history-list"></ul>
+        </div>
+
+        <footer class="panel-footer">
+          <p>Powered by <strong>Google Gemini</strong> with Google Search</p>
+        </footer>
+      </div>
+    </aside>
+
+    <!-- Right Panel: Results -->
+    <main class="results-panel" id="results-panel">
+      <!-- Empty State -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">
+          <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+        </div>
+        <h2>Start Your Research</h2>
+        <p>Enter a company name to get comprehensive AI-powered insights including financials, culture, growth strategy, and more.</p>
+      </div>
+
+      <!-- Loading State -->
+      <div class="loading-state" id="loading-state" style="display: none;">
+        <div class="loading-animation">
+          <div class="pulse-ring"></div>
+          <div class="pulse-ring"></div>
+          <div class="pulse-ring"></div>
+          <div class="loading-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+        </div>
+        <h2>Researching <span id="loading-company-name"></span></h2>
+        <p class="loading-subtitle">Searching the web and analyzing data with AI...</p>
+        <div class="loading-steps" id="loading-steps">
+          <div class="step active" id="step-search">
+            <div class="step-dot"></div>
+            <span>Searching the web for company data</span>
+          </div>
+          <div class="step" id="step-analyze">
+            <div class="step-dot"></div>
+            <span>Analyzing search results with AI</span>
+          </div>
+          <div class="step" id="step-compile">
+            <div class="step-dot"></div>
+            <span>Compiling research report</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <div class="error-state" id="error-state" style="display: none;">
+        <div class="error-icon">⚠️</div>
+        <h2>Research Failed</h2>
+        <p id="error-message"></p>
+        <button class="retry-btn" id="retry-btn">Try Again</button>
+      </div>
+
+      <!-- Results -->
+      <div class="results-content" id="results-content" style="display: none;">
+        <div class="results-header">
+          <div class="results-title-row">
+            <h2 id="result-company-name"></h2>
+            <div class="results-meta">
+              <span class="meta-badge" id="result-duration"></span>
+              <span class="meta-badge" id="result-file"></span>
+            </div>
+          </div>
+          <p id="result-summary" class="result-summary"></p>
+        </div>
+
+        <div class="results-grid" id="results-grid"></div>
+
+        <div class="results-sources" id="results-sources" style="display: none;">
+          <button class="sources-toggle" id="sources-toggle">
+            <span>📚 Sources</span>
+            <span class="sources-toggle-icon">▼</span>
+          </button>
+          <div class="sources-body">
+            <ul id="sources-list"></ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
